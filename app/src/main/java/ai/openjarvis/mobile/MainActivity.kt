@@ -84,14 +84,14 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         endpoint = EditText(this).apply {
             hint = "OpenJarvis server URL (e.g. https://your-server)"
             textSize = 14f
-            singleLine = true
+            isSingleLine = true
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
         }
         root.addView(endpoint, matchWidth())
         apiKey = EditText(this).apply {
             hint = "API key (optional)"
             textSize = 14f
-            singleLine = true
+            isSingleLine = true
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
         }
         root.addView(apiKey, matchWidth())
