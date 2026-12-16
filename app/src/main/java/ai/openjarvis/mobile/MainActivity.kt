@@ -40,7 +40,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
     private lateinit var sendButton: Button
     private lateinit var micButton: Button
     private lateinit var modelLabel: TextView
-    private var model = "default"
+    private var model = "openai/gpt-oss-20b"
     private var tts: TextToSpeech? = null
     private var recognizer: SpeechRecognizer? = null
     private val messages = JSONArray()
@@ -50,9 +50,10 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         prefs = getSharedPreferences("openjarvis_mobile", MODE_PRIVATE)
         tts = TextToSpeech(this, this)
         buildUi()
-        endpoint.setText(prefs.getString("endpoint", ""))
+        endpoint.setText(prefs.getString("endpoint", "https://api.groq.com/openai/v1"))
         apiKey.setText(prefs.getString("api_key", ""))
-        addBubble("OpenJarvis Mobile ready. Connect to your OpenJarvis API server to begin.", false)
+        addBubble("OpenJarvis Mobile ready. Add your Groq API key, then tap SAVE & CONNECT.", false)
+        messages.put(JSONObject().put("role", "system").put("content", "You are OpenJarvis, a helpful personal AI assistant. Reply naturally in the language used by the user, especially Hindi and Hinglish. Keep answers clear and practical."))
     }
 
     private fun buildUi() {
@@ -172,24 +173,48 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
 
     private fun connectServer() {
         val base = baseUrl()
-        if (!(base.startsWith("http://") || base.startsWith("https://"))) {
-            status.text = "● Enter a valid http(s) server URL"; return
+        if (!base.startsWith("https://")) {
+            status.text = "● Use a secure HTTPS API URL"; return
+        }
+        if (apiKey.text.toString().trim().isEmpty()) {
+            status.text = "● Enter your Groq API key"; return
         }
         prefs.edit().putString("endpoint", base).apply()
-        status.text = "● Connecting…"
-        val req = authBuilder("$base/health").get().build()
+        status.text = "● Checking Groq API…"
+        val req = authBuilder("$base/models").get().build()
         http.newCall(req).enqueue(object : Callback {
             override fun onFailure(call: Call, e: IOException) = runOnUiThread {
                 status.text = "● Connection failed: ${e.localizedMessage}"
             }
             override fun onResponse(call: Call, response: Response) {
                 response.use {
+                    val responseText = it.body?.string().orEmpty()
                     runOnUiThread {
                         if (it.isSuccessful) {
-                            status.text = "● Connected to OpenJarvis"
-                            status.setTextColor(0xFF16845D.toInt())
-                            loadModels()
-                        } else status.text = "● Server returned HTTP ${it.code}"
+                            try {
+                                val data = JSONObject(responseText).optJSONArray("data")
+                                val ids = mutableListOf<String>()
+                                if (data != null) {
+                                    for (i in 0 until data.length()) {
+                                        val id = data.getJSONObject(i).optString("id")
+                                        if (id.isNotBlank()) ids.add(id)
+                                    }
+                                }
+                                model = if (ids.contains("openai/gpt-oss-20b")) "openai/gpt-oss-20b"
+                                        else ids.firstOrNull() ?: "openai/gpt-oss-20b"
+                                modelLabel.text = "Model: $model"
+                                status.text = "● Connected to online AI"
+                                status.setTextColor(0xFF16845D.toInt())
+                            } catch (_: Exception) {
+                                status.text = "● Connected, but model list could not be read"
+                            }
+                        } else {
+                            status.text = when (it.code) {
+                                401, 403 -> "● API key invalid or access denied"
+                                429 -> "● Free API limit reached. Try again later."
+                                else -> "● API error HTTP ${it.code}"
+                            }
+                        }
                     }
                 }
             }
