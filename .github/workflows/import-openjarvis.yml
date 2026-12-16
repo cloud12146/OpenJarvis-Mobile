@@ -1,0 +1,85 @@
+name: Import full upstream OpenJarvis
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout mobile repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Configure Git
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Clone upstream OpenJarvis
+        run: |
+          git clone --depth 1 https://github.com/open-jarvis/OpenJarvis.git /tmp/OpenJarvis
+
+      - name: Preserve Android app and import upstream source
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          mkdir -p android
+          for item in app build.gradle.kts settings.gradle.kts gradle.properties gradle gradlew gradlew.bat local.properties; do
+            if [ -e "$item" ]; then
+              mv "$item" android/
+            fi
+          done
+          cp README.md android/README-mobile.md
+
+          rsync -a --exclude='.git' --exclude='.github' /tmp/OpenJarvis/ ./
+
+          # Merge upstream GitHub metadata/workflows without overwriting this repo's Android/import workflows.
+          mkdir -p .github
+          if [ -d /tmp/OpenJarvis/.github ]; then
+            cp -rn /tmp/OpenJarvis/.github/. .github/ || true
+          fi
+
+          # Keep the upstream license at the repository root and document the Android subproject.
+          test -f LICENSE
+          cat > ANDROID_APP_LOCATION.md <<'EOF'
+          # Android application
+
+          The existing Kotlin Android client is preserved in the `android/` directory.
+          The complete upstream OpenJarvis framework source is kept at the repository root.
+          The upstream framework is not itself an Android APK; the Android client remains a separate app.
+          EOF
+
+      - name: Update Android build workflow for android/ directory
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          p = Path(".github/workflows/android-build.yml")
+          if p.exists():
+              s = p.read_text()
+              s = s.replace("run: gradle --no-daemon assembleDebug", "run: gradle --no-daemon -p android assembleDebug")
+              s = s.replace("path: app/build/outputs/apk/debug/app-debug.apk", "path: android/app/build/outputs/apk/debug/app-debug.apk")
+              p.write_text(s)
+          PY
+
+      - name: Verify imported source
+        run: |
+          test -d src/openjarvis
+          test -f pyproject.toml
+          test -d android/app
+          echo "Upstream source files: $(find . -type f -not -path './.git/*' | wc -l)"
+
+      - name: Commit and push complete import
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "No import changes detected."
+            exit 0
+          fi
+          git commit -m "Import full upstream OpenJarvis and preserve Android app"
+          git push origin HEAD:main
