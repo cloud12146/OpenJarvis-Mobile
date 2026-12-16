@@ -70,7 +70,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
         root.addView(title)
         root.addView(TextView(this).apply {
-            text = "Personal AI • Android companion"
+            text = "Online AI • Groq-powered Android app"
             textSize = 13f
             setTextColor(0xFF69738A.toInt())
         })
@@ -83,14 +83,14 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         root.addView(status)
 
         endpoint = EditText(this).apply {
-            hint = "OpenJarvis server URL (e.g. https://your-server)"
+            hint = "Groq API URL"
             textSize = 14f
             isSingleLine = true
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_URI
         }
         root.addView(endpoint, matchWidth())
         apiKey = EditText(this).apply {
-            hint = "API key (optional)"
+            hint = "Groq API key (required)"
             textSize = 14f
             isSingleLine = true
             inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
