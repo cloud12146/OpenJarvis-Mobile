@@ -50,7 +50,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         prefs = getSharedPreferences("openjarvis_mobile", MODE_PRIVATE)
         tts = TextToSpeech(this, this)
         buildUi()
-        endpoint.setText(prefs.getString("endpoint", "http://10.0.2.2:8000"))
+        endpoint.setText(prefs.getString("endpoint", ""))
         apiKey.setText(prefs.getString("api_key", ""))
         addBubble("OpenJarvis Mobile ready. Connect to your OpenJarvis API server to begin.", false)
     }
