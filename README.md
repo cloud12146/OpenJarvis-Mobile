@@ -10,7 +10,7 @@ A native Android companion for the [OpenJarvis](https://github.com/open-jarvis/O
 - Optional Bearer API-key support.
 - Hindi speech input using Android speech recognition.
 - Spoken responses using Android Text-to-Speech.
-- Remembers the configured server URL and API key on this device.
+- Remembers the configured server URL. API keys stay in memory only and must be re-entered after restarting the app.
 
 ## Requirements
 
