@@ -175,7 +175,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         if (!(base.startsWith("http://") || base.startsWith("https://"))) {
             status.text = "● Enter a valid http(s) server URL"; return
         }
-        prefs.edit().putString("endpoint", base).putString("api_key", apiKey.text.toString()).apply()
+        prefs.edit().putString("endpoint", base).apply()
         status.text = "● Connecting…"
         val req = authBuilder("$base/health").get().build()
         http.newCall(req).enqueue(object : Callback {
@@ -299,7 +299,7 @@ class MainActivity : AppCompatActivity(), TextToSpeech.OnInitListener {
         }
     }
 
-    private fun speak(text: String) {
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {\n        super.onRequestPermissionsResult(requestCode, permissions, grantResults)\n        if (requestCode == 41 && grantResults.firstOrNull() == PackageManager.PERMISSION_GRANTED) startVoiceInput()\n    }\n\n    private fun speak(text: String) {
         if (text.isNotBlank()) tts?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "openjarvis-reply")
     }
 
