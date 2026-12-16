@@ -5,9 +5,11 @@ A native Android companion for the [OpenJarvis](https://github.com/open-jarvis/O
 ## Current features
 
 - Native Android chat interface.
-- Connects to an OpenJarvis API server using its OpenAI-compatible endpoints.
-- Server health check and automatic model discovery.
-- Optional Bearer API-key support.
+- Connects directly to Groq's OpenAI-compatible online API.
+- Uses `https://api.groq.com/openai/v1` by default and discovers available models.
+- Prefers `openai/gpt-oss-20b` when it is available.
+- Requires the user's own Groq API key; the key is kept in memory only and is not saved to disk.
+- Shows clear feedback for invalid keys and rate-limit (HTTP 429) responses.
 - Hindi speech input using Android speech recognition.
 - Spoken responses using Android Text-to-Speech.
 - Remembers the configured server URL. API keys stay in memory only and must be re-entered after restarting the app.
@@ -18,22 +20,22 @@ A native Android companion for the [OpenJarvis](https://github.com/open-jarvis/O
 - An OpenJarvis API server reachable from the phone.
 - Android Studio with JDK 17 and Android SDK 35 to build locally.
 
-## Start the OpenJarvis server
+## Connect to online AI (Groq)
 
-Follow the upstream installation guide first: https://open-jarvis.github.io/OpenJarvis/getting-started/install/
+1. Create a free account at https://console.groq.com/.
+2. Create an API key at https://console.groq.com/keys.
+3. Install and open the app.
+4. Keep the default API URL `https://api.groq.com/openai/v1`.
+5. Paste your API key and tap **SAVE & CONNECT**.
+6. The app checks `GET /models` and selects `openai/gpt-oss-20b` when available.
 
-For a source installation, the upstream API server documentation describes:
+Groq documents this OpenAI-compatible base URL and model catalogue at https://console.groq.com/docs/overview and https://console.groq.com/docs/models. Free-plan quotas and available models can change; check your Groq console for the current limits. HTTP 429 means the current rate limit has been reached. The app does not automatically upgrade or switch to a paid plan.
 
-```bash
-uv sync --extra server
-jarvis serve --host 0.0.0.0 --port 8000
-```
+The API key is not persisted by the app; re-enter it after restarting. Chat messages are held in memory for the current app session. The app sends prompts to Groq for online inference, so do not submit sensitive information unless you are comfortable with the provider's data terms.
 
-The API server exposes `GET /health`, `GET /v1/models`, and `POST /v1/chat/completions`.
+## Upstream OpenJarvis
 
-**Important:** the phone and server must be able to reach each other. For a server on your home Wi-Fi, use the computer's LAN IP (for example `http://192.168.1.20:8000`), not `localhost`. For access over the internet, use a secure HTTPS endpoint and configure server authentication. Do not expose an unauthenticated server directly to the public internet.
-
-OpenJarvis runs inference on the configured backend. This Android app is a client and does not currently bundle a large language model or run the full Python framework on the phone.
+The Android app is an online AI client inspired by the OpenJarvis project. It does not bundle the full upstream Python/Rust framework or a local language model.
 
 ## Build
 
